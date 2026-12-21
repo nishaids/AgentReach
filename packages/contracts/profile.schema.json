@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "Capture": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "const": "AR1",
+          "title": "Pattern",
+          "type": "string"
+        },
+        "session": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Session",
+          "type": "string"
+        },
+        "device": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Device",
+          "type": "string"
+        },
+        "contrast": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Contrast",
+          "type": "number"
+        },
+        "detail": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Detail",
+          "type": "number"
+        },
+        "quality": {
+          "const": "valid_with_limitations",
+          "title": "Quality",
+          "type": "string"
+        },
+        "notes": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "session",
+        "device",
+        "contrast",
+        "detail",
+        "quality",
+        "notes"
+      ],
+      "title": "Capture",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Name",
+      "type": "string"
+    },
+    "revisionId": {
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Revisionid",
+      "type": "string"
+    },
+    "createdAt": {
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?Z$",
+      "title": "Createdat",
+      "type": "string"
+    },
+    "isDemo": {
+      "title": "Isdemo",
+      "type": "boolean"
+    },
+    "screenWidthM": {
+      "maximum": 12,
+      "minimum": 1,
+      "title": "Screenwidthm",
+      "type": "number"
+    },
+    "distanceM": {
+      "maximum": 60,
+      "minimum": 1,
+      "title": "Distancem",
+      "type": "number"
+    },
+    "offsetM": {
+      "maximum": 12,
+      "minimum": -12,
+      "title": "Offsetm",
+      "type": "number"
+    },
+    "capture": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Capture"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "name",
+    "revisionId",
+    "createdAt",
+    "isDemo",
+    "screenWidthM",
+    "distanceM",
+    "offsetM",
+    "capture"
+  ],
+  "title": "Profile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "if": {
+    "properties": {
+      "isDemo": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "capture": {
+        "type": "null"
+      }
+    }
+  }
+}

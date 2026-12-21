@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "Interval": {
+      "additionalProperties": false,
+      "properties": {
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        }
+      },
+      "required": [
+        "low",
+        "high"
+      ],
+      "title": "Interval",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "measurementId": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Measurementid",
+      "type": "string"
+    },
+    "metric": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Metric",
+      "type": "string"
+    },
+    "method": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Method",
+      "type": "string"
+    },
+    "unit": {
+      "enum": [
+        "arcmin",
+        "m",
+        "mm",
+        "deg",
+        "ratio",
+        "px"
+      ],
+      "title": "Unit",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Value"
+    },
+    "evidenceType": {
+      "enum": [
+        "measured",
+        "calculated",
+        "user_provided",
+        "model_estimated",
+        "simulated",
+        "unknown"
+      ],
+      "title": "Evidencetype",
+      "type": "string"
+    },
+    "measurementQuality": {
+      "enum": [
+        "valid",
+        "valid_with_limitations",
+        "insufficient",
+        "recapture_required",
+        "unsupported"
+      ],
+      "title": "Measurementquality",
+      "type": "string"
+    },
+    "sourceInputs": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Sourceinputs",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "uncertainty": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Interval"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?Z$",
+      "title": "Createdat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "measurementId",
+    "metric",
+    "method",
+    "unit",
+    "value",
+    "evidenceType",
+    "measurementQuality",
+    "sourceInputs",
+    "limitations",
+    "uncertainty",
+    "createdAt"
+  ],
+  "title": "Measurement",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "if": {
+    "properties": {
+      "evidenceType": {
+        "const": "unknown"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "value": {
+        "type": "null"
+      },
+      "uncertainty": {
+        "type": "null"
+      },
+      "measurementQuality": {
+        "enum": [
+          "insufficient",
+          "unsupported",
+          "recapture_required"
+        ]
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "value": {
+        "type": "number"
+      }
+    }
+  }
+}

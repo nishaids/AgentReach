@@ -1,0 +1,1 @@
+{"schemaVersion":1,"name":"Synthetic test fixture","revisionId":"fixture","createdAt":"2026-01-01T00:00:00Z","isDemo":false,"screenWidthM":4.0,"distanceM":8.0,"offsetM":0.0,"capture":{"pattern":"AR1","session":"A1234DEF","device":"Synthetic JVM","contrast":0.75,"detail":0.4,"quality":"valid_with_limitations","notes":"Synthetic fixture only"}}

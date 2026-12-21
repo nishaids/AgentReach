@@ -1,0 +1,7 @@
+datasets/collected/*
+!datasets/collected/.gitignore
+exports/
+*.csv
+*.onnx
+*.json
+*.png

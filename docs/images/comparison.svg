@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="274" viewBox="0 0 1080 274" role="img" aria-labelledby="title desc">
+  <title id="title">Minimum angular letter height on slide 3</title>
+  <desc id="desc">At the same screen width of five metres, the original chart reaches 9.29 arcminutes at G07 and 13.61 at D07. The large-label version reaches 14.88 at G07. The example target is 12.</desc>
+  <style>
+    text{font:20px Arial,sans-serif;fill:#e9f0f7}
+    .label{font:bold 16px monospace;letter-spacing:.6px;fill:#a5b7ca}
+    .value{font:bold 20px monospace;fill:#56dcc2}
+  </style>
+  <rect width="1080" height="274" rx="14" fill="#0c1117"/>
+  <text class="label" x="32" y="41">SLIDE 03   /   MINIMUM ANGULAR HEIGHT</text>
+  <text class="label" x="787" y="41" text-anchor="middle" style="fill:#fff">TARGET 12′</text>
+  <g stroke="#23303c" stroke-width="24">
+    <path d="M307 92H987M307 151H987M307 210H987"/>
+  </g>
+  <g stroke-width="24">
+    <path d="M307 92h371.6" stroke="#edad62"/>
+    <path d="M307 151h544.4" stroke="#8bbffd"/>
+    <path d="M307 210h595.2" stroke="#56dcc2"/>
+  </g>
+  <path d="M787 55V232" stroke="#f8fafc" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="32" y="99">G07 · Original chart</text>
+  <text x="32" y="158">D07 · Three rows closer</text>
+  <text x="32" y="217">G07 · Larger labels</text>
+  <text x="693" y="99" class="value" style="fill:#edad62">9.29′</text>
+  <text x="865" y="158" class="value" style="fill:#8bbffd">13.61′</text>
+  <text x="916" y="217" class="value">14.88′</text>
+  <g text-anchor="middle"><text class="label" x="307" y="254">0′</text><text class="label" x="467" y="254">4′</text><text class="label" x="627" y="254">8′</text><text class="label" x="787" y="254">12′</text><text class="label" x="947" y="254">16′</text></g>
+</svg>

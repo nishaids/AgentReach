@@ -1,0 +1,2 @@
+import {defineConfig} from 'vite'
+export default defineConfig({server:{fs:{allow:['../..']}},worker:{format:'es'},preview:{headers:{'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}}})

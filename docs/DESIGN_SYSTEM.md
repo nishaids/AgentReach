@@ -1,0 +1,4 @@
+# Optics workbench
+Brushed graphite, fine rulings, mint sight lines. Hero poster pairs a close-set question on the left with a wide three-quarter auditorium illuminated from the screen on the right. Select a seat to read its changed angle. Ground → recessed stage → raised instrument → transient dialog. Hold still for reading, then cut to paper.
+Curiosity → live seat rays. Surprise → split preview (single peak). Understanding → capture sequence. Control → heatmap. Agency → adjustable intervention. Trust → evidence and deletion. Resolve → open a file.
+Studio rejects overview tiles. A wizard would hide context. A light table keeps thumbnails, inspected region and physical values adjacent. Prioritize small runs on entry, with mobile stacking and persistent slide navigation. Use Geist and Geist Mono, 4px subdivisions, semantic warning vs selection, visible keyboard rings and reduced motion.

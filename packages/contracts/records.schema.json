@@ -1,0 +1,869 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Project": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "venueId": {
+          "type": "string"
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "isDemo": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "documentId",
+        "venueId",
+        "revisionId",
+        "isDemo"
+      ],
+      "additionalProperties": false
+    },
+    "Document": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "sourceHash": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "pageIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "sourceHash",
+        "mimeType",
+        "pageIds"
+      ],
+      "additionalProperties": false
+    },
+    "DocumentPage": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "widthMeasurementId": {
+          "type": "string"
+        },
+        "heightMeasurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "documentId",
+        "elementIds",
+        "widthMeasurementId",
+        "heightMeasurementId"
+      ],
+      "additionalProperties": false
+    },
+    "VisualElement": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "font": {
+          "type": "string"
+        },
+        "regionMeasurementIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "pageId",
+        "text",
+        "kind",
+        "font",
+        "regionMeasurementIds"
+      ],
+      "additionalProperties": false
+    },
+    "Venue": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "displayId": {
+          "type": "string"
+        },
+        "isDemo": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "displayId",
+        "isDemo"
+      ],
+      "additionalProperties": false
+    },
+    "DisplayConfiguration": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "venueId": {
+          "type": "string"
+        },
+        "widthMeasurementId": {
+          "type": "string"
+        },
+        "heightMeasurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "venueId",
+        "widthMeasurementId",
+        "heightMeasurementId"
+      ],
+      "additionalProperties": false
+    },
+    "ViewerPosition": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "venueId": {
+          "type": "string"
+        },
+        "xMeasurementId": {
+          "type": "string"
+        },
+        "zMeasurementId": {
+          "type": "string"
+        },
+        "eyeMeasurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "venueId",
+        "xMeasurementId",
+        "zMeasurementId",
+        "eyeMeasurementId"
+      ],
+      "additionalProperties": false
+    },
+    "CalibrationPattern": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "manifestHash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "pattern",
+        "session",
+        "manifestHash"
+      ],
+      "additionalProperties": false
+    },
+    "CaptureSession": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "patternId": {
+          "type": "string"
+        },
+        "viewerId": {
+          "type": "string"
+        },
+        "measurementIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "patternId",
+        "viewerId",
+        "measurementIds"
+      ],
+      "additionalProperties": false
+    },
+    "GeometryResult": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "viewerId": {
+          "type": "string"
+        },
+        "elementId": {
+          "type": "string"
+        },
+        "angleMeasurementId": {
+          "type": "string"
+        },
+        "distanceMeasurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "viewerId",
+        "elementId",
+        "angleMeasurementId",
+        "distanceMeasurementId"
+      ],
+      "additionalProperties": false
+    },
+    "DetailFeature": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "captureId": {
+          "type": "string"
+        },
+        "modulationMeasurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "captureId",
+        "modulationMeasurementId"
+      ],
+      "additionalProperties": false
+    },
+    "ContrastFeature": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "captureId": {
+          "type": "string"
+        },
+        "contrastMeasurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "captureId",
+        "contrastMeasurementId"
+      ],
+      "additionalProperties": false
+    },
+    "EvidenceReference": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "retrievedAt": {
+          "type": "string"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "invalidation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "title",
+        "url",
+        "publisher",
+        "version",
+        "retrievedAt",
+        "claim",
+        "invalidation"
+      ],
+      "additionalProperties": false
+    },
+    "VisualIssue": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "elementId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "measurementIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "elementId",
+        "reason",
+        "measurementIds"
+      ],
+      "additionalProperties": false
+    },
+    "RecognitionModel": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "validated": {
+          "type": "boolean"
+        },
+        "supportedInputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "version",
+        "validated",
+        "supportedInputs"
+      ],
+      "additionalProperties": false
+    },
+    "Prediction": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "modelId": {
+          "type": "string"
+        },
+        "measurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "modelId",
+        "measurementId"
+      ],
+      "additionalProperties": false
+    },
+    "CorrectionCandidate": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "issueIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requiredPermissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "issueIds",
+        "actions",
+        "requiredPermissions"
+      ],
+      "additionalProperties": false
+    },
+    "OptimizationResult": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "candidateIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frontierIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "candidateIds",
+        "frontierIds",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Transformation": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "elementId": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "preserved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "elementId",
+        "operation",
+        "revisionId",
+        "preserved"
+      ],
+      "additionalProperties": false
+    },
+    "Verification": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "baselineId": {
+          "type": "string"
+        },
+        "repeatId": {
+          "type": "string"
+        },
+        "intervention": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "baselineId",
+        "repeatId",
+        "intervention",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "Experiment": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "consentProtocolId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "task",
+        "consentProtocolId"
+      ],
+      "additionalProperties": false
+    },
+    "ResearchObservation": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "experimentId": {
+          "type": "string"
+        },
+        "pseudonym": {
+          "type": "string"
+        },
+        "consentRef": {
+          "type": "string"
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "durationMeasurementId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "experimentId",
+        "pseudonym",
+        "consentRef",
+        "correct",
+        "durationMeasurementId"
+      ],
+      "additionalProperties": false
+    },
+    "Report": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "measurementIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "projectId",
+        "revisionId",
+        "measurementIds",
+        "limitations"
+      ],
+      "additionalProperties": false
+    },
+    "AuthorizedShare": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "revoked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "profileId",
+        "expiresAt",
+        "revoked"
+      ],
+      "additionalProperties": false
+    },
+    "SyncOperation": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "idempotencyKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "profileId",
+        "revisionId",
+        "idempotencyKey"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Project"
+    },
+    {
+      "$ref": "#/$defs/Document"
+    },
+    {
+      "$ref": "#/$defs/DocumentPage"
+    },
+    {
+      "$ref": "#/$defs/VisualElement"
+    },
+    {
+      "$ref": "#/$defs/Venue"
+    },
+    {
+      "$ref": "#/$defs/DisplayConfiguration"
+    },
+    {
+      "$ref": "#/$defs/ViewerPosition"
+    },
+    {
+      "$ref": "#/$defs/CalibrationPattern"
+    },
+    {
+      "$ref": "#/$defs/CaptureSession"
+    },
+    {
+      "$ref": "#/$defs/GeometryResult"
+    },
+    {
+      "$ref": "#/$defs/DetailFeature"
+    },
+    {
+      "$ref": "#/$defs/ContrastFeature"
+    },
+    {
+      "$ref": "#/$defs/EvidenceReference"
+    },
+    {
+      "$ref": "#/$defs/VisualIssue"
+    },
+    {
+      "$ref": "#/$defs/RecognitionModel"
+    },
+    {
+      "$ref": "#/$defs/Prediction"
+    },
+    {
+      "$ref": "#/$defs/CorrectionCandidate"
+    },
+    {
+      "$ref": "#/$defs/OptimizationResult"
+    },
+    {
+      "$ref": "#/$defs/Transformation"
+    },
+    {
+      "$ref": "#/$defs/Verification"
+    },
+    {
+      "$ref": "#/$defs/Experiment"
+    },
+    {
+      "$ref": "#/$defs/ResearchObservation"
+    },
+    {
+      "$ref": "#/$defs/Report"
+    },
+    {
+      "$ref": "#/$defs/AuthorizedShare"
+    },
+    {
+      "$ref": "#/$defs/SyncOperation"
+    }
+  ]
+}

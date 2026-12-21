@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_DB: agentreach
+      POSTGRES_PASSWORD: ${AR_DB_PASSWORD:?Set a random URL safe database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay -d agentreach"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+  api:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      AR_DATABASE_URL: postgresql+asyncpg://relay:${AR_DB_PASSWORD}@db/agentreach
+      AR_OWNERS: ${AR_OWNERS:?Supply an owner credential map}
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pgdata:
