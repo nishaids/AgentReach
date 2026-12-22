@@ -122,7 +122,7 @@ def synthetic():
     return validate(pd.DataFrame(rows, columns=COLUMNS), synthetic=True)
 
 
-def folds(df):
+def components(df):
     # Connected components across all three ID domains. A tuple of IDs alone
     # would let the same participant appear with a different phone in test.
     root = list(range(len(df)))
@@ -137,7 +137,11 @@ def folds(df):
         first = {}
         for i, key in enumerate(df[column]):
             root[find(i)] = find(first.setdefault(key, i))
-    groups = np.array([find(i) for i in range(len(df))])
+    return np.array([find(i) for i in range(len(df))])
+
+
+def folds(df):
+    groups = components(df)
     if len(set(groups)) < 3:
         raise ValueError(
             "Need at least three disconnected participant/venue/device cohorts"
@@ -166,6 +170,17 @@ def provenance(df):
     }
 
 
+def read_trials(path):
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        if next(reader, None) != COLUMNS:
+            raise ValueError("Unexpected header")
+        rows = list(reader)
+        if any(len(row) != len(COLUMNS) for row in rows):
+            raise ValueError("CSV column count mismatch")
+        return validate(pd.DataFrame(rows, columns=COLUMNS), synthetic=False)
+
+
 def inputs():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -173,17 +188,7 @@ def inputs():
     mode.add_argument("--collected", type=Path)
     parser.add_argument("--out", type=Path, default=Path("exports"))
     args = parser.parse_args()
-    if args.synthetic:
-        frame = synthetic()
-    else:
-        with args.collected.open(encoding="utf-8-sig", newline="") as stream:
-            reader = csv.reader(stream, strict=True)
-            if next(reader, None) != COLUMNS:
-                raise ValueError("Unexpected header")
-            rows = list(reader)
-            if any(len(row) != len(COLUMNS) for row in rows):
-                raise ValueError("CSV column count mismatch")
-            frame = validate(pd.DataFrame(rows, columns=COLUMNS), synthetic=False)
+    frame = synthetic() if args.synthetic else read_trials(args.collected)
     base = (
         args.out
         / ("synthetic" if args.synthetic else "collected")

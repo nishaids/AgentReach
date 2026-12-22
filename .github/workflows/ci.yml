@@ -1,0 +1,103 @@
+name: AgentReach checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+          cache: npm
+      - run: python scripts/scan_credentials.py
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint && npm run typecheck && npm test
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run build && node --check apps/web/dist/sw.js && npm run e2e
+      - run: node tests/ingest.browser.mjs
+        working-directory: apps/web
+      - run: npm sbom --sbom-format=cyclonedx > web.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentreach-web-${{ github.sha }}
+          path: |
+            apps/web/dist/
+            apps/web/serve.mjs
+            web.cdx.json
+  python:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+      - run: npm ci
+      - working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python.exe -m pip install -r requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .venv/Scripts/ruff.exe check . && .venv/Scripts/mypy.exe app && .venv/Scripts/python.exe -m pytest -q --cov=app
+      - working-directory: apps/web
+        run: node tests/relay.live.mjs
+      - working-directory: research
+        run: |
+          python -m pip install -r requirements.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ruff check experiments tests && python -m unittest discover -s tests && python -m experiments.holdout --synthetic
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: core/rust
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+      - run: cargo fmt --check && cargo test --workspace --locked && cargo clippy --all-targets --locked -- -D warnings
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --locked --release --target wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          wasm-bindgen --target web --out-dir target/wasm-web target/wasm32-unknown-unknown/release/agentreach_numerics.wasm
+          node scripts/wasm-smoke.mjs
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - working-directory: apps/android
+        run: |
+          sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
+          python3 test_migration.py
+          bash gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentreach-android-debug-${{ github.sha }}
+          path: apps/android/app/build/outputs/apk/**/*.apk

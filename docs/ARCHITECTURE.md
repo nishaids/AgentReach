@@ -4,6 +4,14 @@
 
 ![AgentReach browser, Android and independent tools](images/architecture.svg)
 
+## Room-aware workflow
+
+The PPTX path uses [ZIP limits](../apps/web/src/archive.ts) before the browser DOM parser and a [native part map](../apps/web/src/presentation.ts). Each eligible run is addressed by slide path and native shape ID. The source blob stays separate from the revision map. The application never replaces a slide with its canvas preview. OCR runs in a local worker on demand for text-free raster and PDF pages. See [scope and gates](UPGRADE.md).
+
+The [worker supervisor](../apps/web/src/useAudience.ts) sends geometry and shape descriptions without images to [deterministic analysis](../apps/web/src/pipeline.ts). A job validates constraints, tests each supported block from each occupied position, skips redesign if the current coverage needs no edits and only proposes supported interventions. Font growth is bounded in half-point increments. Screen growth is opt-in. The independent [verifier](../apps/web/src/verify.ts) vetoes violations. Export reopens the actual output, reverses allowed property changes for XML comparison and compares untouched package members byte for byte.
+
+Evidence search and explicit project memory run in [guidance.ts](../apps/web/src/guidance.ts). The optional on-device draft receives trusted instructions, curated references and a count. No model output can issue a command or change an edit. The older selected-seat solver remains available for seat moves. The two engines answer different questions.
+
 ## Runtime boundaries
 
 The browser can complete an analysis with a local file and room dimensions. Android can add observations from a physical display. A user transfers the profile file between devices. The optional API is independent of that path.

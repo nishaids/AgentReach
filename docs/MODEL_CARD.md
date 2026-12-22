@@ -4,7 +4,7 @@
 
 ## Purpose and inputs
 
-The research pipeline estimates the probability of one task-specific binary response for offline experiments. Model names A–E below identify feature sets. They are independent of application modes.
+The research pipeline estimates the probability of one task-specific binary response for offline experiments. Model names A–F below identify feature sets. They are independent of application modes.
 
 | Variant | Predictors |
 | --- | --- |
@@ -13,12 +13,17 @@ The research pipeline estimates the probability of one task-specific binary resp
 | C | B plus digital target contrast ratio |
 | D | C plus camera-relative patch contrast, grating modulation and angular stroke width |
 | E | D plus angular uncertainty half-width |
+| F | E plus `log1p(stroke_arcmin) × detail` in the independent holdout experiment only |
 
 Each fit uses StandardScaler fitted inside the training partition and logistic regression with C = 1, seed 913 and a 1,000-iteration convergence limit. E uses an uncertainty covariate. It does not integrate a measurement-error distribution or return calibrated confidence intervals. No model parameters are prescribed by hand.
+
+F tests the hypothesis that the association between projected stroke size and recognition varies with relative grating modulation. Its single extra coefficient is learned from the development set. The log transform uses stroke width expressed numerically in arcminutes. F versus E provides a direct interaction ablation. This proposed association still requires testing with real observations. Only E supports experimental JSON and ONNX export.
 
 ## Provenance and evaluation
 
 The [research guide](../research/README.md) specifies exact inputs and scripts. The evaluation records normalized data SHA-256, source, task, number of observations, seed, fold counts and feature sets. Trial-weighted scores include Brier score, log loss, accuracy at 0.5, absolute errors and a reliability diagram. Expected calibration error is the frequency-weighted absolute gap in ten equal-width bins. False high confidence is the proportion of incorrect trials among predicted probabilities at least 0.90, undefined when no predictions reach the threshold. Grouping and eligibility rules appear in the [protocol](EXPERIMENT_PROTOCOL.md).
+
+The independent evaluation compares D, E and F with a development-selected reference among A–C. It also reports F against E. Precision and recall use correctness as the positive class. The comparison includes 95% percentile intervals for trial-weighted Brier scores and paired reductions using 2,000 resamples of connected test cohorts. These intervals condition on the selected reference and fitted models. They omit training-set variability, measurement error, selection uncertainty and multiplicity adjustment. A small number of independent rooms or devices makes them unstable. Thresholds for release require a separate approved study.
 
 ## Offline adapter
 

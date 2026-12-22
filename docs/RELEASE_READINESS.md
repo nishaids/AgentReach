@@ -1,3 +1,5 @@
+> **Current assessment** · See [the room-aware acceptance register](UPGRADE.md) and [release operations](OPERATIONS.md). The notes below record the earlier fbb3367 baseline.
+
 # Release readiness
 **NO-GO for production.** Local engineering and synthetic exercises can proceed.
 

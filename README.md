@@ -28,11 +28,23 @@ npm run build
 npm run preview
 ```
 
-Open [the workspace](http://localhost:4173/workspace) and select **Try sample project**. The browser generates a ten-page PDF called *Where rain goes*.
+Open [the workspace](http://localhost:4173/workspace), wait for **Ready for offline use on this device**, and select **Try sample project**. The browser generates a ten-page PDF called *Where rain goes*.
 
 - For development, run `npm run dev` and use the URL printed by Vite.
 - On Windows, double-click [Preview AgentReach.cmd](Preview%20AgentReach.cmd) after installing dependencies. Run `npm run build` again after source changes.
-- Import PDF, PNG, JPEG, or WebP files up to **25 MiB**. PDFs can contain up to **80 pages**. Export PowerPoint slides to PDF first. Image-only pages support visual inspection but have no OCR.
+- Import PPTX, PDF, PNG, JPEG or WebP files up to **25 MiB** and 80 slides or pages. On text-free PDF pages or images choose **Run local OCR**. Check every recognized number.
+
+### Try an editable deck
+
+![Three proposed corrections and the occupied-seat map for the synthetic two-slide PowerPoint fixture](docs/images/audience-pptx.png)
+
+In the default 80-seat model, 42 positions met the 12′ target on both labels. Applying the highest-ranked revision brought the smallest modeled angle from 7.74′ to 13.39′ and all 80 positions met the target. This example measures geometry for two supported text runs. Human recognition remains unknown.
+
+1. Open the [two-slide PowerPoint fixture](packages/fixtures/revenue.pptx) in the workspace. In **Room**, enter the active screen dimensions and seating layout.
+2. Choose **Analyze audience**. Set attendance, toggle grid positions or import measured positions in metres. Inspect the worst seat on each slide. Uncheck the seat view for a larger side-by-side comparison.
+3. Lock shapes that must stay unchanged. Review the proposed font sizes and remaining shortfalls. Apply a revision, then **Export corrected PPTX**. Open the downloaded copy in PowerPoint to check fonts and wrapping.
+
+The optimizer can enlarge isolated, explicitly sized single-run text. Unsupported items remain in the original package and require manual review. A high percentage applies only to the measured text. [Scope and acceptance evidence](docs/UPGRADE.md) · [Deployment checks](docs/OPERATIONS.md) · [Benchmarks](docs/PERFORMANCE.md)
 
 ## Sample analysis
 
@@ -41,7 +53,7 @@ Select **slide 3** in the sample deck. In the default lecture hall, the smallest
 ![Three modeled results for a five-metre screen. The original chart at G07 is below 12 arcminutes. Moving to D07 or using larger labels at G07 exceeds the target.](docs/images/comparison.svg)
 
 1. Open **Compare strategies**. With the original 5 m screen, moving three rows forward to **D07** raises the minimum to **13.61′**.
-2. Keep the original seat and select **Use larger chart labels from slide 9**. The revised example reaches **14.88′** at **G07**. This substitution is specific to the sample deck.
+2. For the illustrated comparison, select slide 9 and inspect the larger labels at G07. The two sample pages are independent. Use **Analyze audience** to check all ten pages.
 3. Open **Report** to print or save a PDF, export a JSON record, or download the page metrics as CSV.
 
 The numbers above come from the bundled [synthetic deck](apps/web/src/sample.ts). The target is adjustable. Meeting it establishes a geometric condition, with no guarantee that a viewer can read the text.
@@ -72,12 +84,20 @@ The web app owns the document and project history. Android can supply a versione
 ```mermaid
 flowchart TD
     A[PDF or image] --> B[Render pages in a worker]
+    P[PPTX] --> Q[Bound archive and map native shapes]
+    Q --> D
+    Q --> R[Retain unmodified source package]
     B --> C{Extractable text?}
     C -->|Yes| D[Fit runs to the screen]
-    C -->|No| E[Visual review only]
+    C -->|No| E[Optional local OCR or manual review]
+    E -->|Recognized lines| D
     F[Seat and screen geometry] --> D
     D --> G[Calculate angular height per run]
-    G --> H[Compare seat and screen changes]
+    G --> H[Compare occupied positions and rank bounded edits]
+    H --> V[Check fit and angles per seat]
+    R --> T[Patch approved runs]
+    V --> T
+    T --> U[Reopen and verify before download]
     H --> I[Verify feasible candidates]
     I --> J[Evidence report]
     E --> J
@@ -116,7 +136,7 @@ npm run build
 npm run e2e
 ```
 
-The browser suite covers PDF import, offline restoration, 2D fallback, calibration exports, strategy changes and undo, responsive layouts, accessibility checks, and local research imports.
+The browser suite covers editable PPTX export, custom seating, locks, local OCR, PDF import, offline restoration, 2D fallback, calibration exports, strategy changes and undo, responsive layouts, accessibility checks, and local research imports.
 
 | Task | Guide |
 | --- | --- |
@@ -129,12 +149,12 @@ The browser suite covers PDF import, offline restoration, 2D fallback, calibrati
 
 ### Deployment
 
-Serve `apps/web/dist` at the origin root over HTTPS. Route application paths such as `/workspace` and `/lab` to `index.html`, and serve `/assets/*` and `/sw.js` as files. Preserve the [preview security headers](apps/web/vite.config.ts). Use `npm run preview` for local review. The optional API needs a separate deployment and security review.
+Serve `apps/web/dist` at the origin root over HTTPS. Route application paths such as `/workspace` and `/lab` to `index.html`, and serve `/assets/*` and `/sw.js` as files. Use the [release server](apps/web/serve.mjs) behind a TLS proxy as described in [operations](docs/OPERATIONS.md). Use `npm run preview` for local review. The optional API needs a separate deployment and security review.
 
 ### Roadmap
 
 - Check AR1 repeatability, camera processing, and Android storage on physical devices.
 - Exercise the optional relay against PostgreSQL and test expiry, concurrency, and deletion.
-- Compare WebAssembly and Android native bindings against the current TypeScript and Kotlin implementations.
+- Benchmark batched WebAssembly and Android native bindings. The [scalar bridge benchmark](docs/PERFORMANCE.md) favors TypeScript.
 - Collect consented observations under the [experiment protocol](docs/EXPERIMENT_PROTOCOL.md) before considering recognition estimates.
 

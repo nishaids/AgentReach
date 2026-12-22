@@ -45,7 +45,7 @@ export function relay(
     op?: string,
     remove = false,
   ) {
-    if (!/^[\x21-\x7e]{32,512}$/.test(secret))
+    if (!/^[\x21-\x7e]{32,8192}$/.test(secret))
       throw Error("Invalid credential");
     const headers = new Headers({ Authorization: "Bearer " + secret });
     if (body) headers.set("Content-Type", "application/json");

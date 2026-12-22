@@ -98,13 +98,14 @@ private fun Instrument(model: MeasureModel) {
             if(state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             key(state.screen) {
                 if(state.screen == Screen.HISTORY) {
-                    val profiles by model.records.collectAsStateWithLifecycle()
-                    Saved(profiles,dispatch)
+                    val history by model.records.collectAsStateWithLifecycle()
+                    Saved(history,dispatch)
+                } else if (state.screen == Screen.LIVE) {
+                    CameraView(dispatch)
                 } else Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=16.dp),
                     verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     when(state.screen) {
                         Screen.MEASURE -> Setup(state.form,dispatch)
-                        Screen.LIVE -> CameraView(dispatch)
                         Screen.REVIEW -> Review(state,dispatch)
                         else -> Unit
                     }

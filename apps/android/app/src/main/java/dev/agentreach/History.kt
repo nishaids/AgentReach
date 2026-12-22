@@ -18,14 +18,24 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @Composable
-fun Saved(profiles: List<Profile>, send: (UiEvent)->Unit) {
+fun Saved(history: HistoryState, send: (UiEvent)->Unit) {
+    val observations = history.observations
+    var baselineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var repeatId by rememberSaveable { mutableStateOf<String?>(null) }
+    val baseline = observations.find { it.profile.revisionId == baselineId }
+    val repeat = observations.find { it.profile.revisionId == repeatId }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<UiEvent.Delete?>(null) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if(uri != null) scope.launch {
-            val payload = selected ?: return@launch
+            val payload = observations.find { it.profile.revisionId == selected }?.profile?.encode()
+            selected = null
+            if (payload == null) {
+                Toast.makeText(context,R.string.export_failed,Toast.LENGTH_LONG).show()
+                return@launch
+            }
             val saved = withContext(Dispatchers.IO) {
                 runCatching {
                     checkNotNull(context.contentResolver.openOutputStream(uri,"wt")).use { it.write(payload.toByteArray()) }
@@ -40,26 +50,62 @@ fun Saved(profiles: List<Profile>, send: (UiEvent)->Unit) {
             confirmButton={TextButton(onClick={send(deletion); pendingDelete=null}) {Text(stringResource(R.string.delete))}},
             dismissButton={TextButton(onClick={pendingDelete=null}) {Text(stringResource(R.string.cancel))}})
     }
-    LazyColumn(contentPadding=PaddingValues(vertical=20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(repeatId) {
+        if (repeatId != null) listState.scrollToItem(0)
+    }
+    LazyColumn(state=listState, contentPadding=PaddingValues(vertical=20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         item(key="heading",contentType="label") {
             Text(stringResource(R.string.local),color=MaterialTheme.colorScheme.primary,fontFamily=FontFamily.Monospace)
         }
         item(key="help",contentType="copy") {
-            Text(stringResource(if(profiles.isEmpty()) R.string.empty else R.string.how_export))
+            Text(stringResource(if(observations.isEmpty()) R.string.empty else R.string.how_export))
         }
-        items(profiles,key={it.revisionId},contentType={"profile"}) { p ->
-            val c = p.capture ?: return@items
+        if (history.unreadable > 0) item(key="unreadable", contentType="notice") {
+            Text(stringResource(R.string.unreadable, history.unreadable),color=MaterialTheme.colorScheme.error)
+        }
+        if (baseline != null) item(key="comparison",contentType="selection") {
+            ComparisonPanel(baseline, repeat) {
+                baselineId = null
+                repeatId = null
+            }
+        }
+        items(observations,key={"capture-"+it.profile.revisionId},contentType={"profile"}) { observation ->
+            val p = observation.profile
+            val c = p.capture
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 HorizontalDivider()
                 Text(p.name,style=MaterialTheme.typography.headlineSmall)
                 Text(p.createdAt,style=MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.code,c.session),fontFamily=FontFamily.Monospace)
+                if (c != null) Text(stringResource(R.string.code,c.session),fontFamily=FontFamily.Monospace)
                 Text(stringResource(R.string.geometry,p.screenWidthM,p.distanceM,p.offsetM))
-                Text(stringResource(R.string.metrics,c.contrast,c.detail),fontFamily=FontFamily.Monospace)
-                Text(stringResource(R.string.limited),color=MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.warning),style=MaterialTheme.typography.bodySmall)
+                if (c != null) {
+                    Text(stringResource(R.string.metrics,c.contrast,c.detail),fontFamily=FontFamily.Monospace)
+                    Text(stringResource(R.string.limited),color=MaterialTheme.colorScheme.primary)
+                    val evidence = observation.burst
+                    if (evidence != null) {
+                        val readings = evidence.readings
+                        Text(stringResource(R.string.burst_range, readings.minOf { it.contrast }, readings.maxOf { it.contrast },
+                            readings.minOf { it.detail }, readings.maxOf { it.detail }))
+                        Text(stringResource(R.string.quality_summary, 100 * readings.maxOf { it.clipping },
+                            readings.minOf { it.strokePx }, evidence.acquisitionMs))
+                        Text(stringResource(R.string.range_limit), style=MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = {
+                            baselineId = p.revisionId
+                            repeatId = null
+                        }, enabled = baseline != observation) {
+                            Text(stringResource(if (baseline == observation) R.string.baseline_selected else R.string.use_baseline))
+                        }
+                        if (baseline != null && baseline != observation) {
+                            Button(onClick = { repeatId = p.revisionId }, enabled = repeat != observation) {
+                                Text(stringResource(if (repeat == observation) R.string.repeat_selected else R.string.compare))
+                            }
+                        }
+                    } else Text(stringResource(R.string.legacy))
+                    Text(stringResource(R.string.warning),style=MaterialTheme.typography.bodySmall)
+                }
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Button(onClick={ selected=p.encode(); exporter.launch("AR1-"+p.revisionId+".json") }) {
+                    Button(onClick={ selected=p.revisionId; exporter.launch("AR1-"+p.revisionId+".json") }) {
                         Text(stringResource(R.string.export))
                     }
                     OutlinedButton(onClick={
@@ -70,7 +116,7 @@ fun Saved(profiles: List<Profile>, send: (UiEvent)->Unit) {
                     }) { Text(stringResource(R.string.share)) }
                 }
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick={
+                    if (c != null) TextButton(onClick={
                         send(UiEvent.Edit(Form(p.name,c.session,p.screenWidthM.toString(),p.distanceM.toString(),p.offsetM.toString())))
                         send(UiEvent.Open(Screen.MEASURE))
                     }) { Text(stringResource(R.string.repeat)) }
@@ -80,7 +126,7 @@ fun Saved(profiles: List<Profile>, send: (UiEvent)->Unit) {
                 }
             }
         }
-        if(profiles.isNotEmpty()) item(key="clear",contentType="clear") {
+        if(observations.isNotEmpty() || history.unreadable > 0) item(key="clear",contentType="clear") {
             OutlinedButton(onClick={pendingDelete=UiEvent.Delete(null)}) { Text(stringResource(R.string.clear)) }
         }
     }

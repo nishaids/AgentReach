@@ -351,7 +351,7 @@ function Docs() {
         [
           "understand",
           "02 / Understand",
-          "Open a PDF or image. Select Source to locate extracted text. The split view illustrates projection. Use 3D for the modeled perspective. Image-only pages have no text measurements.",
+          "Open a PPTX, PDF or image. Select Source to locate extracted text. The split view illustrates projection. Use 3D for the modeled perspective. Use local OCR to estimate text on scanned pages. Review the recognized words.",
           "/workspace/new",
         ],
         [

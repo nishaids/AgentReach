@@ -17,6 +17,7 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     environment:
       AR_DATABASE_URL: postgresql+asyncpg://relay:${AR_DB_PASSWORD}@db/agentreach
+      AR_SHARED_OWNER_MINUTE: ${AR_SHARED_OWNER_MINUTE:-120}
       AR_OWNERS: ${AR_OWNERS:?Supply an owner credential map}
     depends_on:
       db:

@@ -79,6 +79,12 @@ fun Review(state: UiState, send: (UiEvent)->Unit) {
                 fontFamily=FontFamily.Monospace)
             val widths = all.mapNotNull { it.edgeWidth }
             if(widths.size==3) Text(stringResource(R.string.spread,widths.average()),fontFamily=FontFamily.Monospace)
+            else Text(stringResource(R.string.edge_unavailable))
+            Text(stringResource(R.string.burst_range, all.minOf { it.contrast }, all.maxOf { it.contrast },
+                all.minOf { it.detail }, all.maxOf { it.detail }))
+            Text(stringResource(R.string.quality_summary, 100 * all.maxOf { it.clipping },
+                all.minOf { it.strokePx }, state.acquisitionMs))
+            Text(stringResource(R.string.range_limit), style=MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.warning))
         } else Text(stringResource(R.string.retry))
     }

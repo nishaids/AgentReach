@@ -1,3 +1,4 @@
+import { forget } from "./guidance";
 import { original, persistFile, release } from "./originals";
 import { openDB } from "idb";
 import type { Page } from "./ingest";
@@ -10,6 +11,10 @@ export type Revision = {
   intervention: string;
   confirmed: boolean;
   revised: boolean;
+  changes?: import("./audience").Changes;
+  locked?: string[];
+  occupied?: import("./audience").Position[];
+  ocr?: Record<number, Page["blocks"]>;
 };
 export type Project = {
   schemaVersion: 1;
@@ -100,5 +105,6 @@ export async function remove(id?: string) {
     else await s.clear();
   }
   await tx.done;
+  forget(id);
   await release(id);
 }

@@ -9,7 +9,7 @@ Start in the repository root. The tested environment uses Python 3.10.6 on Windo
 ```powershell
 Set-Location research
 python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt ruff==0.17.8
+.venv/Scripts/python.exe -m pip install -r requirements.lock
 .venv/Scripts/python.exe -m pip check
 .venv/Scripts/python.exe -m unittest discover -s tests -v
 .venv/Scripts/ruff.exe check experiments tests
@@ -20,7 +20,31 @@ foreach ($stage in 'train','evaluate','ablation','compare_interventions','export
 }
 ```
 
+`requirements.txt` lists the direct runtime packages. `requirements.lock` pins transitive dependencies and Ruff from the Windows test environment. Use the recorded Python version and run `pip check` when reproducing a study.
+
 Each stage runs independently. The output directory is `exports/synthetic/<first 16 characters of normalized dataset SHA-256>/`. The fixture is generated in memory by `experiments.data.synthetic()` with seed 913. Replace `--synthetic` with `--collected datasets/collected/trials.csv` for approved observations only. Collected outputs go under `exports/collected`. Choose a different directory using `--out` to preserve previous runs of the same dataset. Keep exports, observations, and consent records outside version control.
+
+## Independent holdout evaluation
+
+From `research`, run the fixture through a separate development and test split.
+
+```powershell
+.venv/Scripts/python.exe -m experiments.holdout --synthetic
+```
+
+For an approved study with a reserved test cohort, freeze the analysis plan, development data and software revision first. Keep the test file under an independent custodian until the analysis is locked. Run the following command once with the two v1 files in the indicated order.
+
+```powershell
+.venv/Scripts/python.exe -m experiments.holdout --collected datasets/collected/development.csv datasets/collected/holdout.csv
+```
+
+The command rejects shared participant, venue, device, consent, trial or nonempty pair IDs before removing any incomplete rows. Each file must declare the same task. Development requires at least three disconnected cohorts, sufficient features and both response classes in the training folds. Only development folds select A, B or C by lowest matched Brier score, resolving exact ties in alphabetical order. The pipeline fits A–F and every scaler on eligible development rows. F adds one prespecified exploratory stroke–detail interaction. The existing E export remains separate.
+
+The command writes `holdout.json` and `holdout-calibration.png` below `exports/<origin>/<development-digest-prefix>-<holdout-digest-prefix>/`. Output includes normalized data hashes, configuration, library versions and unvalidated status. Review `models` for each variant’s complete-case metrics and coverage. Precision uses the proportion correct among responses predicted correct at 0.5. Recall uses the proportion predicted correct among actual correct responses. An empty denominator produces null.
+
+The `comparison` object restricts evaluation to test rows that all six models score. Its companion `in_range_comparison` further requires every feature to lie within its model's development range. Each object reports trial-weighted Brier errors, paired absolute reductions, relative percentages and percentile intervals. An empty intersection produces null. The bootstrap resamples whole test components with replacement, retaining all linked trials and keeping model predictions paired. With fewer than three represented components the program withholds intervals. A zero reference score makes the relative estimate undefined, and any bootstrap draw with zero reference error suppresses the relative interval.
+
+Experimental evaluations cannot establish prospective independence from the CSV alone. Record file custody, exclusions, preregistration and software versions separately. Review the [classroom design](../docs/EXPERIMENT_PROTOCOL.md) and [test evidence](../docs/RESEARCH_EVIDENCE.md).
 
 ## V1 CSV
 

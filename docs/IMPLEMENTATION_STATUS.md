@@ -1,3 +1,5 @@
+> **Current assessment** · See [the room-aware acceptance register](UPGRADE.md) and [release operations](OPERATIONS.md). The notes below record the earlier fbb3367 baseline.
+
 Feature | Status | Implementation location | Tests | Known limitations | Next action
 ---|---|---|---|---|---
 Local document processing | TESTED | apps/web/src/ingest.worker.ts | Chromium positive and negative files, 10-page deck | no OCR | more complex fonts

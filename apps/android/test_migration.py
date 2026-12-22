@@ -28,6 +28,17 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(db.execute("select json from Entry").fetchall(), [("{}",)])
         insert = "insert into PendingSync values ('x','room',?,null,0)"
         db.execute(insert, ("v1",))
+        migration_v3 = (
+            APP / "build/generated/source/kapt/debug/dev/agentreach/Store_AutoMigration_2_3_Impl.java"
+        ).read_text(encoding="utf-8")
+        changes = re.findall(r'SQLite.execSQL\(connection, "(.*?)"\);', migration_v3)
+        self.assertTrue(changes)
+        for change in changes:
+            db.execute(change)
+        self.assertEqual(db.execute("select json, burstJson from Entry").fetchall(), [("{}", None)])
+        self.assertEqual(db.execute("select revisionId from PendingSync").fetchall(), [("v1",)])
+        db.execute("insert into Entry values ('v3', '2026-01-01T08:00:00Z','{}','{}')")
+        self.assertEqual(db.execute("select burstJson from Entry where revisionId='v3'").fetchone(), ("{}",))
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute(insert, ("v1",))
         db.execute("delete from Entry")

@@ -36,9 +36,13 @@ def metrics(y, p):
         ece += abs(predicted - observed) * float(mask.mean())
     high = p >= 0.9
     err = np.abs(p - y)
+    positive = p >= 0.5
+    true_positive = int((positive & (y == 1)).sum())
     return {
         "n": len(y),
-        "accuracy": float(((p >= 0.5) == y).mean()),
+        "accuracy": float((positive == y).mean()),
+        "precision": true_positive / int(positive.sum()) if positive.any() else None,
+        "recall": true_positive / int(y.sum()) if y.any() else None,
         "brier": float((err**2).mean()),
         "mean_absolute": float(err.mean()),
         "p95_absolute": float(np.percentile(err, 95)),

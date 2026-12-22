@@ -17,7 +17,9 @@ const path = location.pathname;
 document.documentElement.dataset.theme =
   localStorage.getItem("theme") || "dark";
 if (import.meta.env.PROD && "serviceWorker" in navigator)
-  navigator.serviceWorker.register("/sw.js");
+  navigator.serviceWorker
+    .register("/sw.js")
+    .catch(() => window.dispatchEvent(new Event("offline-install-failed")));
 createRoot(document.getElementById("root")!).render(
   <>
     {(!path.startsWith("/workspace/") || path === "/workspace/new") && (

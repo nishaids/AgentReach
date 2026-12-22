@@ -3,6 +3,7 @@ package dev.agentreach
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.Instant
+import kotlinx.serialization.json.Json
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -25,12 +26,14 @@ data class UiState(
     val screen: Screen = Screen.MEASURE, val form: Form = Form(),
     val frames: List<Gray> = emptyList(), val detected: Boolean = false,
     val corners: List<XY> = emptyList(), val time: String = "",
-    val result: Result? = null, val busy: Boolean = false, val locked: Boolean = false
+    val result: Result? = null, val busy: Boolean = false, val locked: Boolean = false,
+    val whiteBalanceLocked: Boolean = false, val acquisitionMs: Long = 0L
 )
 sealed interface UiEvent {
     data class Open(val screen: Screen) : UiEvent
     data class Edit(val form: Form) : UiEvent
-    data class Burst(val frames: List<Gray>, val locked: Boolean) : UiEvent
+    data class Burst(val frames: List<Gray>, val locked: Boolean,
+                     val whiteBalanceLocked: Boolean, val acquisitionMs: Long) : UiEvent
     data class Adjust(val points: List<XY>) : UiEvent
     data object Check : UiEvent
     data object Save : UiEvent
@@ -38,15 +41,40 @@ sealed interface UiEvent {
 }
 enum class UiEffect { SAVED, STORAGE_ERROR, UNSUPPORTED }
 
+data class HistoryState(val observations: List<Observation> = emptyList(), val unreadable: Int = 0)
+
+internal fun readHistory(items: List<Entry>): HistoryState {
+    val observations = mutableListOf<Observation>()
+    var unreadable = 0
+    for (item in items) {
+        val profile = runCatching {
+            decode(item.json).also { require(it.revisionId == item.revisionId && it.createdAt == item.time) }
+        }.getOrNull()
+        if (profile == null) {
+            unreadable++
+            continue
+        }
+        val evidence = item.burstJson?.let { json ->
+            runCatching {
+                require(json.length <= 4096)
+                Json.decodeFromString(BurstEvidence.serializer(), json)
+                    .also { require(it.matches(requireNotNull(profile.capture))) }
+            }.getOrElse { unreadable++; null }
+        }
+        observations.add(Observation(profile, evidence))
+    }
+    return HistoryState(observations.sortedByDescending { Instant.parse(it.profile.createdAt) }, unreadable)
+}
+
 class MeasureModel(private val history: History, private val device: String) : ViewModel() {
     private val mutable = MutableStateFlow(UiState())
     val state = mutable.asStateFlow()
     private val effects = Channel<UiEffect>(Channel.BUFFERED)
     val notices = effects.receiveAsFlow()
     val records = history.observe().map { items ->
-        items.mapNotNull { runCatching { decode(it.json) }.getOrNull() }
-    }.catch { effects.send(UiEffect.STORAGE_ERROR) }
-        .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
+        readHistory(items)
+    }.flowOn(Dispatchers.Default).catch { effects.send(UiEffect.STORAGE_ERROR) }
+        .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000,0),HistoryState())
 
     fun send(event: UiEvent) {
         val s = state.value
@@ -57,7 +85,7 @@ class MeasureModel(private val history: History, private val device: String) : V
                 name=event.form.name.take(80),session=event.form.session.uppercase().take(8))) }
             is UiEvent.Burst -> {
                 val time = Instant.now().toString()
-                if (s.screen != Screen.LIVE) return
+                if (s.screen != Screen.LIVE || event.frames.size != 3) return
                 mutable.update { it.copy(busy=true) }
                 viewModelScope.launch {
                     val f = event.frames.first()
@@ -70,7 +98,8 @@ class MeasureModel(private val history: History, private val device: String) : V
                     val points = withContext(Dispatchers.Default) { runCatching { markers(f) }.getOrNull() }
                     val fallback = reference.map { XY(it.x/1600*f.width,it.y/900*f.height) }
                     mutable.update { it.copy(screen=Screen.REVIEW,frames=event.frames,
-                        time=time,corners=points ?: fallback,detected=points!=null,busy=false,locked=event.locked) }
+                        time=time,corners=points ?: fallback,detected=points!=null,busy=false,locked=event.locked,
+                        whiteBalanceLocked=event.whiteBalanceLocked,acquisitionMs=event.acquisitionMs) }
                 }
             }
             is UiEvent.Adjust -> mutable.update { it.copy(corners=event.points,detected=false,result=null) }
@@ -85,16 +114,14 @@ class MeasureModel(private val history: History, private val device: String) : V
             }
             UiEvent.Save -> {
                 if (!s.form.valid || s.result?.gate != Gate.ACCEPT) return
-                val r = s.result.readings
-                val notes = "3 frames, Y plane, HDR/gamma unknown, AE lock requested: ${s.locked}. " +
-                    "Contrast span ${r.span { it.contrast }}, detail span ${r.span { it.detail }}. " +
-                    "Max clipping ${r.maxOf { it.clipping }}. Session checked. Camera and display combined. " +
-                    "10-90% edge widths in target px ${r.map { it.edgeWidth }}."
-                val capture = Capture("AR1",s.form.session,device.take(100),
-                    r.map { it.contrast }.average(),r.map { it.detail }.average(),"valid_with_limitations",notes)
-                val p = s.form.profile(s.time,capture)
                 store {
-                    history.add(Entry(p.revisionId,p.createdAt,p.encode()))
+                    val frame = s.frames.first()
+                    val burst = BurstEvidence(s.result.readings, s.locked, s.whiteBalanceLocked,
+                        frame.width, frame.height, s.acquisitionMs)
+                    val capture = Capture("AR1", s.form.session, device.trim().take(100),
+                        burst.contrast, burst.detail, "valid_with_limitations", burst.notes())
+                    val p = s.form.profile(s.time, capture)
+                    history.add(Entry(p.revisionId, p.createdAt, p.encode(), burst.encode()))
                     mutable.update { UiState(form=s.form,screen=Screen.HISTORY) }
                     effects.send(UiEffect.SAVED)
                 }

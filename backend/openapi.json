@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AgentReach profile relay",
-    "version": "1.0"
+    "version": "1.1"
   },
   "paths": {
     "/health": {
@@ -33,7 +33,9 @@
         "operationId": "sync_v1_profiles__key__post",
         "security": [
           {
-            "HTTPBearer": []
+            "HTTPBearer": [
+              "profiles:write"
+            ]
           }
         ],
         "parameters": [
@@ -96,7 +98,9 @@
         "operationId": "fetch_v1_profiles__key__get",
         "security": [
           {
-            "HTTPBearer": []
+            "HTTPBearer": [
+              "profiles:read"
+            ]
           }
         ],
         "parameters": [
@@ -139,7 +143,9 @@
         "operationId": "forget_v1_profiles__key__delete",
         "security": [
           {
-            "HTTPBearer": []
+            "HTTPBearer": [
+              "profiles:delete"
+            ]
           }
         ],
         "parameters": [
@@ -171,6 +177,72 @@
         }
       }
     },
+    "/v1/profiles": {
+      "get": {
+        "summary": "Page",
+        "operationId": "page_v1_profiles_get",
+        "security": [
+          {
+            "HTTPBearer": [
+              "profiles:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/export": {
       "get": {
         "summary": "Export",
@@ -182,8 +254,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ProfileEntry"
                   },
                   "type": "array",
                   "title": "Response Export V1 Export Get"
@@ -194,7 +265,9 @@
         },
         "security": [
           {
-            "HTTPBearer": []
+            "HTTPBearer": [
+              "profiles:read"
+            ]
           }
         ]
       }
@@ -205,7 +278,9 @@
         "operationId": "issue_v1_profiles__key__shares_post",
         "security": [
           {
-            "HTTPBearer": []
+            "HTTPBearer": [
+              "profiles:share"
+            ]
           }
         ],
         "parameters": [
@@ -305,7 +380,9 @@
         "operationId": "revoke_share__sid__delete",
         "security": [
           {
-            "HTTPBearer": []
+            "HTTPBearer": [
+              "profiles:share"
+            ]
           }
         ],
         "parameters": [
@@ -348,7 +425,9 @@
         },
         "security": [
           {
-            "HTTPBearer": []
+            "HTTPBearer": [
+              "profiles:delete"
+            ]
           }
         ]
       }
@@ -468,6 +547,35 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Page": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileEntry"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextAfter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextafter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextAfter"
+        ],
+        "title": "Page"
+      },
       "Permission": {
         "properties": {
           "ttlSeconds": {
@@ -562,6 +670,24 @@
           "capture"
         ],
         "title": "Profile"
+      },
+      "ProfileEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "profile"
+        ],
+        "title": "ProfileEntry"
       },
       "Sync": {
         "properties": {

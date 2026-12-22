@@ -113,12 +113,10 @@ export function Optimize({
   page,
   v,
   edit,
-  sample,
 }: {
   page: Page;
   v: Revision;
   edit: Edit;
-  sample: boolean;
 }) {
   const [move, m] = useState(3),
     [grow, g] = useState(30),
@@ -312,13 +310,6 @@ export function Optimize({
           Illustration scaled by minimum angular height. Source content is
           unchanged.
         </small>
-        {sample && (
-          <button onClick={() => edit({ revised: !v.revised })}>
-            {v.revised
-              ? "Restore original chart"
-              : "Use larger chart labels from slide 9"}
-          </button>
-        )}
       </div>
       <aside>
         <h3>Minimum additional measurement</h3>
@@ -381,9 +372,11 @@ export function Optimize({
   );
 }
 export function Report({
+  coverage,
   project,
   pages,
 }: {
+  coverage?: import("./audience").Coverage;
   project: Project;
   pages: Page[];
 }) {
@@ -457,6 +450,7 @@ export function Report({
                 revision: project.version,
                 updated: project.updated,
                 configuration: v,
+                coverage,
                 rows,
                 method: "endpoint_v1",
                 assumption: "0.70 em, centered fit, 16:9. Uncalibrated.",
@@ -489,6 +483,24 @@ export function Report({
             </>
           )}
           <h3>02 / Calculated geometry</h3>
+          {coverage && (
+            <p>
+              Across the occupied layout, {coverage.passed} of{" "}
+              {coverage.positions.length} positions meet the target on every
+              page for supported text. Minimum angular height{" "}
+              {coverage.minimum?.toFixed(2) ?? "unknown"} arcmin.{" "}
+              {coverage.pages.filter((s) => s.unknown).length} pages have
+              unknowns. Per-page table below uses the individual inspector
+              position.
+            </p>
+          )}
+          {pages.some((p) => p.scene) && (
+            <p>
+              PowerPoint text coverage includes explicitly sized supported text
+              boxes. Inspect native graphics, inherited styles and other content
+              separately.
+            </p>
+          )}
           <p>
             Calculated minimum angular span per page, using a centered 16∶9 fit
             and an assumed 0.70 em capital height. Below counts text runs under

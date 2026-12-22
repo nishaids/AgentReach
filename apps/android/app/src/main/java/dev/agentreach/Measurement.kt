@@ -60,6 +60,7 @@ fun michelson(light: Double, dark: Double): Double? {
 }
 
 enum class Gate { ACCEPT, INCOMPLETE, CLIPPED, UNSTABLE, PERSPECTIVE, MISALIGNED, SESSION, DETAIL, UNSUPPORTED }
+@Serializable
 data class Reading(val contrast: Double, val detail: Double, val clipping: Double, val strokePx: Double,
                    val edgeWidth: Double? = null)
 data class Result(val gate: Gate, val readings: List<Reading> = emptyList())
@@ -75,6 +76,7 @@ fun gate(frames: List<Reading>): Gate = when {
     } -> Gate.UNSUPPORTED
     frames.any { it.clipping > .05 } -> Gate.CLIPPED
     frames.any { it.strokePx < 2.0 || it.detail < .03 } -> Gate.DETAIL
+    frames.all { it.edgeWidth != null } && frames.span { it.edgeWidth!! } > 2.0 -> Gate.UNSTABLE
     frames.span { it.contrast } > .06 || frames.span { it.detail } > .08 -> Gate.UNSTABLE
     else -> Gate.ACCEPT
 }

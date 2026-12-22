@@ -5,6 +5,7 @@ import {
   Command,
   Download,
   Layers,
+  Users,
   Box,
   Scan,
   SlidersHorizontal,
@@ -14,6 +15,9 @@ import {
   Plus,
   Minus,
 } from "lucide-react";
+import { Audience, useDeckAnalysis } from "./AudiencePanel";
+import { OCR } from "./OCR";
+import { previewChanges } from "./presentation";
 import audience from "./assets/audience.png";
 import { Grip } from "./Chart";
 import { Brand, Demo, Theme, save } from "./ui";
@@ -25,6 +29,7 @@ import { Measures, Optimize, Report, type Edit } from "./Decisions";
 const links = [
   ["Slides", Layers],
   ["Room", Box],
+  ["Audience", Users],
   ["Measurements", Scan],
   ["Optimize", SlidersHorizontal],
   ["Verify", ClipboardCheck],
@@ -71,11 +76,47 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
     current = useRef(initial);
   const v = p.rev,
     r = v.room;
-  const pages = useMemo(
+  const source = useMemo(
     () =>
-      doc.pages.map((page, i) => (v.revised && i === 2 ? doc.pages[8] : page)),
-    [doc, v.revised],
+      doc.pages.map((p, i) =>
+        v.ocr?.[i]
+          ? { ...p, blocks: v.ocr[i] }
+          : // Preserve previously saved demonstration revisions.
+            v.revised && i === 2 && initial.isDemo
+            ? doc.pages[8]
+            : p,
+      ),
+    [doc, v.ocr, v.revised, initial.isDemo],
   );
+  const [revised, display] = useState<{
+    source: typeof source;
+    changes: typeof v.changes;
+    pages: typeof source;
+  }>();
+  const [previewError, problem] = useState("");
+  const changed = !!v.changes && Object.keys(v.changes).length > 0;
+  useEffect(() => {
+    let alive = true;
+    problem("");
+    if (changed)
+      void previewChanges(source, v.changes!)
+        .then((pages) => {
+          if (alive) display({ source, changes: v.changes, pages });
+        })
+        .catch(() => {
+          if (alive)
+            problem(
+              "Cannot render this revision. Undo to restore the previous version.",
+            );
+        });
+    return () => {
+      alive = false;
+    };
+  }, [source, v.changes, changed]);
+  const rendered = revised?.source === source && revised?.changes === v.changes;
+  const pages = changed && rendered ? revised!.pages : source;
+  const pending = changed && !rendered;
+  const analysis = useDeckAnalysis(v, pages, !pending);
   const page = pages[index];
   const runs = useMemo(() => analyze(page, r, v.before), [page, r, v.before]),
     b = runs[active] ?? runs[0];
@@ -253,7 +294,7 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
             "56px " +
             (tab === "slides" ? width + "px " : "") +
             "minmax(0,1fr) " +
-            (["report", "optimize"].includes(tab) ? "" : "304px"),
+            (["report", "optimize", "audience"].includes(tab) ? "" : "304px"),
         }}
       >
         <nav className="rail noprint" aria-label="Project">
@@ -314,7 +355,21 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
           </div>
         )}
         <div className="canvasArea">
-          {tab === "slides" ? (
+          {pending ? (
+            <p role="status">{previewError || "Rendering revision…"}</p>
+          ) : tab === "audience" ? (
+            <Audience
+              isCurrent={() => current.current.rev === v}
+              state={analysis}
+              project={p}
+              edit={edit}
+              source={source}
+              pages={pages}
+              index={index}
+              select={select}
+              file={doc.file}
+            />
+          ) : tab === "slides" ? (
             <>
               <div className="row toolbar">
                 <div className="wrap modes">
@@ -433,14 +488,13 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
               )}
             </>
           ) : tab === "report" ? (
-            <Report project={p} pages={pages} />
-          ) : tab === "optimize" ? (
-            <Optimize
-              v={v}
-              edit={edit}
-              page={page}
-              sample={p.isDemo && index === 2}
+            <Report
+              project={p}
+              pages={pages}
+              coverage={analysis.result?.coverage}
             />
+          ) : tab === "optimize" ? (
+            <Optimize v={v} edit={edit} page={page} />
           ) : tab === "history" ? (
             <>
               <h2>Revision history</h2>
@@ -452,7 +506,15 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
                 <button
                   key={i}
                   onClick={() =>
-                    edit({ ...x, before: x.before, after: x.after })
+                    edit({
+                      ...x,
+                      before: x.before,
+                      after: x.after,
+                      occupied: x.occupied,
+                      changes: x.changes,
+                      locked: x.locked,
+                      ocr: x.ocr,
+                    })
                   }
                 >
                   Restore {i + 1} · {x.before?.name || x.room.name} ·{" "}
@@ -464,7 +526,7 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
             <Measures v={v} edit={edit} verify={tab === "verify"} />
           )}
         </div>
-        {!["report", "optimize"].includes(tab) && (
+        {!["report", "optimize", "audience"].includes(tab) && (
           <aside className="inspector noprint">
             {tab === "room" ? (
               <Controls r={r} set={(room) => edit({ room })} />
@@ -487,6 +549,47 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
                   change={(target) => edit({ room: { ...r, target } })}
                   unit="arcmin"
                 />
+                <button
+                  className="primary"
+                  onClick={() => navigate("audience")}
+                >
+                  <Users />
+                  Analyze audience
+                </button>
+                {page.scene && (
+                  <small className="warning">
+                    Approximate PowerPoint preview ·{" "}
+                    {page.scene.items.filter((s) => !s.editable).length} objects
+                    for manual review. Check master and theme in PowerPoint.
+                  </small>
+                )}
+                {!b && !page.scene && (
+                  <OCR
+                    key={index}
+                    page={page}
+                    save={(blocks) => {
+                      if (current.current.rev === v)
+                        edit({ ocr: { ...v.ocr, [index]: blocks } });
+                    }}
+                  />
+                )}
+                {b?.ocrConfidence !== undefined && (
+                  <>
+                    <small>
+                      OCR confidence {b.ocrConfidence.toFixed(0)}% · estimated
+                      line boxes
+                    </small>
+                    <button
+                      onClick={() => {
+                        const ocr = { ...v.ocr };
+                        delete ocr[index];
+                        edit({ ocr });
+                      }}
+                    >
+                      Remove OCR
+                    </button>
+                  </>
+                )}
                 {b ? (
                   <>
                     <small>Text runs · smallest angle first</small>
@@ -504,8 +607,11 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
                     </select>
                     <div className="quote">{b.text}</div>
                     <small>
-                      {b.font} · {(b.em ?? b.h).toFixed(1)} pt · estimated{" "}
-                      {b.mm.toFixed(1)} mm cap
+                      {b.font} ·{" "}
+                      {b.ocrConfidence === undefined
+                        ? (b.em ?? b.h).toFixed(1) + " pt"
+                        : "line box"}{" "}
+                      · estimated {b.mm.toFixed(1)} mm cap
                     </small>
                     <small className="tag">Calculated geometry</small>
                     <strong>{b.angle.toFixed(2)} arcmin</strong>
@@ -526,8 +632,8 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
                   </>
                 ) : (
                   <p>
-                    Image only or unextractable text · OCR unavailable. Use a
-                    text PDF.
+                    No supported text runs on this page. Inspect the source
+                    manually.
                   </p>
                 )}
                 <small>
@@ -563,18 +669,22 @@ function Desk({ initial, doc }: { initial: Project; doc: DocumentData }) {
           Page {index + 1} of {pages.length}
         </span>
         <span>
-          {v.before
-            ? v.before.name + " · " + v.before.distanceM + " m to plane"
-            : r.name +
-              " · " +
-              seatName(r) +
-              " · " +
-              selected(r).distance.toFixed(2) +
-              " m"}
+          {tab === "audience"
+            ? r.name + " · " + analysis.job.seats.length + " occupied"
+            : v.before
+              ? v.before.name + " · " + v.before.distanceM + " m to plane"
+              : r.name +
+                " · " +
+                seatName(r) +
+                " · " +
+                selected(r).distance.toFixed(2) +
+                " m"}
         </span>
         <span>
-          {v.before?.capture ? "Controlled measurement" : "Geometry only"} ·
-          Local
+          {tab !== "audience" && v.before?.capture
+            ? "Controlled measurement"
+            : "Geometry only"}{" "}
+          · Local
         </span>
       </div>
     </main>

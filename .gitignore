@@ -40,3 +40,4 @@ backend/data/
 *.pem
 *.key
 .DS_Store
+/apps/web/public/ocr/

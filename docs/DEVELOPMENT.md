@@ -16,7 +16,7 @@ npm.cmd run build
 npm.cmd run e2e
 ```
 
-Playwright starts a preview on localhost port 4173 or reuses a running one. Ensure any existing server serves this checkout. The visual test writes local screenshots to `docs/screens` in both themes at six viewport sizes. The curated README images live in `docs/images`.
+Playwright starts the built static server on 127.0.0.1 port 4180. Set PORT to a free port when testing a different build. Restart after rebuilding because each server indexes a fixed set of files at startup. The visual test writes local screenshots to `docs/screens` in both themes at six viewport sizes. The curated README images live in `docs/images`.
 
 For isolated checks of malformed files, large originals, and revision conflicts, run
 

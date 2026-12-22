@@ -1,6 +1,7 @@
 package dev.agentreach
 
 import android.Manifest
+import androidx.activity.compose.setContent
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -33,6 +34,29 @@ class DeviceTest {
             db.history().remove("a")
             assertTrue(db.history().observe().first().isEmpty())
         } finally { db.close() }
+    }
+
+    @Test fun comparisonRequiresConfirmation() {
+        fun observation(value: Double, second: Int): Observation {
+            val evidence = BurstEvidence(List(3) { Reading(value, .5, .002, 4.0) },
+                false, false, 1600, 900, 90)
+            val capture = Capture("AR1", "ABCD1234", "Synthetic", evidence.contrast, evidence.detail,
+                "valid_with_limitations", evidence.notes())
+            val profile = Profile(1, "Lab", "local-$second", "2026-01-01T00:00:0${second}Z", false,
+                5.0, 7.0, 0.0, capture)
+            return Observation(profile, evidence)
+        }
+        val baseline = observation(.5, 1)
+        val repeat = observation(.7, 2)
+        ui.runOnUiThread {
+            ui.activity.setContent { ComparisonPanel(baseline, repeat) {} }
+        }
+        ui.onNodeWithText(context.getString(R.string.confirm_pair)).assertExists()
+        ui.onNode(hasSetTextAction()).performTextInput("Dimmed the room lights")
+        ui.onNode(isToggleable()).performClick()
+        ui.onNodeWithText(context.getString(R.string.higher_signal)).assertExists()
+        ui.onNode(hasSetTextAction()).performTextClearance()
+        ui.onNodeWithText(context.getString(R.string.higher_signal)).assertDoesNotExist()
     }
 
     @Test fun syntheticTarget() {
